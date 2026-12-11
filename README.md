@@ -19,10 +19,11 @@ source venv/bin/activate          # Windows: venv\Scripts\activate
 pip install -r requirements.txt
 ```
 
-First run will download the Sentence-BERT model (`all-MiniLM-L6-v2`, ~90MB)
-from Hugging Face — make sure you have internet access the first time. If it
-can't reach the internet, the app automatically falls back to TF-IDF
-similarity so it still runs (see `utils/matcher.py`).
+By default, the first run downloads the Sentence-BERT model
+(`all-MiniLM-L6-v2`, ~90MB) from Hugging Face. If it can't reach the internet,
+the app automatically falls back to TF-IDF similarity so it still runs (see
+`utils/matcher.py`). Set `SENTENCE_TRANSFORMER_ENABLED=false` to use the
+lightweight fallback without attempting to load the model.
 
 ## 2. Run
 
@@ -189,35 +190,32 @@ included Blueprint uses Render's free plan and temporary storage.
 2. In Render: **New → Blueprint**, point it at the repo. Render reads
    `render.yaml` and sets up the free web service, build/start commands,
    generated `SECRET_KEY` and `ADMIN_PASSWORD`, and temporary storage at
-   `/tmp/recruitment-data`.
-3. Click **Apply**. First deploy takes a few minutes (installing
-   `torch`/`sentence-transformers` and pre-downloading the BERT model
-   during the build step, so runtime startup is fast). Free services may
-   sleep when idle, and their limited memory may not be enough for the AI
-   models. Data in temporary storage is lost on restart or redeploy.
+   `/tmp/recruitment-data`. The Blueprint disables Sentence-BERT to stay within
+   the free instance's memory limit; ATS matching uses TF-IDF, and resume
+   summaries use the lead sentences.
+3. Click **Apply**. Free services may sleep when idle. Data in temporary
+   storage is lost on restart or redeploy.
 
 **Option B — Manual web service:**
 1. **New → Web Service**, connect the repo.
 2. **Build Command:**
    ```
-   pip install -r requirements.txt && python3 -c "from sentence_transformers import SentenceTransformer; SentenceTransformer('all-MiniLM-L6-v2')"
+   pip install -r requirements.txt
    ```
-   (the second part pre-caches the model during build, not at runtime)
 3. **Start Command:**
    ```
    gunicorn app:app --bind 0.0.0.0:$PORT --workers 1 --threads 4 --timeout 300
    ```
 4. Add environment variables: `SECRET_KEY` (any long random string),
    `DATA_DIR=/tmp/recruitment-data` for temporary storage, or a persistent
-   disk path if you choose a paid plan.
-5. The free plan has limited memory and temporary storage; it may sleep
-   when idle, and the AI models may exceed its memory. A paid plan and
-   persistent disk are needed for more memory and data persistence.
+   disk path if you choose a paid plan. Set `SENTENCE_TRANSFORMER_ENABLED=false`
+   to use the low-memory matching and summary fallbacks on the free plan.
+5. The free plan has temporary storage and may sleep when idle. A paid plan
+   and persistent disk are needed for more memory and data persistence.
 
 **Notes:**
-- `--workers 1` is intentional: each gunicorn worker loads its own copy
-  of the BERT model, so more workers = more memory, not more speed for
-  this workload. `--threads 4` gives you concurrency without that cost.
+- `--workers 1` is intentional to minimize memory use. `--threads 4` gives
+  you concurrency without starting more worker processes.
 - SQLite remains the local default. To use Supabase or another PostgreSQL
   database, set the `DATABASE_URL` environment variable. To copy an existing
   SQLite database, see `database/README.md` and run

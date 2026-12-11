@@ -21,6 +21,7 @@ services:
         value: /tmp/recruitment-data
       - key: SENTENCE_TRANSFORMER_ENABLED
         value: "false"
+      - key: SKIP_MODEL_WARMUP
+        value: "1"
       - key: PYTHON_VERSION
         value: 3.11.9
-
