@@ -1,0 +1,11 @@
+instance/recruitment.db
+.env
+.env.*
+!.env.example
+.venv*/
+uploads/*
+reports/*
+__pycache__/
+*.pyc
+!uploads/.gitkeep
+!reports/.gitkeep
