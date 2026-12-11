@@ -181,19 +181,20 @@ static/js/main.js           Node-network canvas, score rings, dropzone, mic UI
 ## 7. Deploying to Render
 
 This repo is already set up for Render — it includes a `Procfile`,
-`render.yaml`, and a `DATA_DIR` env var so your database/uploads survive
-redeploys.
+`render.yaml`, and a configurable `DATA_DIR` for database/uploads. The
+included Blueprint uses Render's free plan and temporary storage.
 
 **Option A — Blueprint (recommended, one click):**
 1. Push this folder to a GitHub repo.
 2. In Render: **New → Blueprint**, point it at the repo. Render reads
-   `render.yaml` and sets everything up automatically — build command,
-   start command, `SECRET_KEY` (auto-generated), and a 1GB persistent
-   disk mounted at `/var/data` for the SQLite DB, uploaded resumes, and
-   generated PDF reports.
+   `render.yaml` and sets up the free web service, build/start commands,
+   generated `SECRET_KEY` and `ADMIN_PASSWORD`, and temporary storage at
+   `/tmp/recruitment-data`.
 3. Click **Apply**. First deploy takes a few minutes (installing
    `torch`/`sentence-transformers` and pre-downloading the BERT model
-   during the build step, so runtime startup is fast).
+   during the build step, so runtime startup is fast). Free services may
+   sleep when idle, and their limited memory may not be enough for the AI
+   models. Data in temporary storage is lost on restart or redeploy.
 
 **Option B — Manual web service:**
 1. **New → Web Service**, connect the repo.
@@ -207,13 +208,11 @@ redeploys.
    gunicorn app:app --bind 0.0.0.0:$PORT --workers 1 --threads 4 --timeout 300
    ```
 4. Add environment variables: `SECRET_KEY` (any long random string),
-   `DATA_DIR=/var/data`.
-5. Add a **Disk**: mount path `/var/data`, size 1GB — otherwise your
-   database and uploaded resumes are wiped on every redeploy/restart,
-   since Render's default filesystem is ephemeral.
-6. Pick at least the **Starter** plan — the free tier's ~512MB RAM is
-   usually too tight for `torch` + `sentence-transformers` running
-   alongside Flask.
+   `DATA_DIR=/tmp/recruitment-data` for temporary storage, or a persistent
+   disk path if you choose a paid plan.
+5. The free plan has limited memory and temporary storage; it may sleep
+   when idle, and the AI models may exceed its memory. A paid plan and
+   persistent disk are needed for more memory and data persistence.
 
 **Notes:**
 - `--workers 1` is intentional: each gunicorn worker loads its own copy
@@ -223,8 +222,8 @@ redeploys.
   database, set the `DATABASE_URL` environment variable. To copy an existing
   SQLite database, see `database/README.md` and run
   `migrate_sqlite_to_postgres.py` against an empty PostgreSQL database.
-- The persistent disk is still needed for uploaded CVs and generated reports;
-  moving the database to PostgreSQL does not move those files.
+- A persistent disk is needed if uploaded CVs and generated reports must
+  survive restarts; moving the database to PostgreSQL does not move those files.
 - New HR passwords are stored as Werkzeug password hashes. Existing plaintext
   passwords are upgraded to hashes after a successful login. Use strong,
   unique passwords and a production `SECRET_KEY`.
