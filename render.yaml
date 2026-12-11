@@ -1,14 +1,17 @@
 # Render Blueprint — https://render.com/docs/blueprint-spec
 # Deploy: push this repo to GitHub, then in Render click
 # New -> Blueprint and point it at the repo. This file configures
-# everything automatically (env vars, persistent disk, build/start commands).
+# everything automatically (env vars and build/start commands).
 # Add DATABASE_URL in the Render dashboard to use PostgreSQL instead of SQLite.
+# This free configuration uses temporary storage; app data will not persist
+# across restarts or redeploys.
 services:
   - type: web
     name: ai-smart-recruitment
     env: python
-    plan: starter          # free tier is usually too little RAM for torch + sentence-transformers
-    buildCommand: "pip install -r requirements.txt && python3 -c \"from sentence_transformers import SentenceTransformer; SentenceTransformer('all-MiniLM-L6-v2')\""
+    plan: free
+    buildCommand: >-
+      pip install -r requirements.txt && python3 -c "from sentence_transformers import SentenceTransformer; SentenceTransformer('all-MiniLM-L6-v2')"
     startCommand: "gunicorn app:app --bind 0.0.0.0:$PORT --workers 1 --threads 4 --timeout 300"
     envVars:
       - key: SECRET_KEY
@@ -16,10 +19,6 @@ services:
       - key: ADMIN_PASSWORD
         generateValue: true
       - key: DATA_DIR
-        value: /var/data
+        value: /tmp/recruitment-data
       - key: PYTHON_VERSION
         value: 3.11.9
-    disk:
-      name: recruitment-data
-      mountPath: /var/data   # persists the SQLite DB, uploaded resumes, and generated PDFs across deploys
-      sizeGB: 1
