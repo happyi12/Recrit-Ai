@@ -1,0 +1,3 @@
+-- Optional development reference seed only.
+-- Intentionally contains no candidate records, accounts, passwords or vacancies.
+-- Insert environment-specific reference data manually after creating HR profiles.
