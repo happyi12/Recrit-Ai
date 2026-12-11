@@ -1,0 +1,99 @@
+{% extends "base.html" %}
+{% block title %}Manage Accounts — RecruitAI{% endblock %}
+{% block content %}
+<section class="container" style="padding-top:30px;">
+  <h2>Account Management</h2>
+  <p style="color:var(--text-low); margin:6px 0 20px;">Create, update, and disable staff and candidate access. Disabled accounts and their history are retained.</p>
+  {% include "admin_nav.html" %}
+
+  <datalist id="company-options">
+    {% for company_name in companies %}<option value="{{ company_name }}">{% endfor %}
+  </datalist>
+
+  <form method="GET" style="display:flex; gap:10px; margin-bottom:24px;">
+    <input type="search" name="q" value="{{ search }}" placeholder="Search username, company, candidate, or email">
+    <button class="btn btn-primary" type="submit">Search</button>
+  </form>
+
+  <div class="grid-2">
+    <div class="card">
+      <h3 style="margin-bottom:14px;">Create HR account</h3>
+      <form method="POST" action="{{ url_for('admin_create_hr_account') }}" style="display:grid; gap:10px;">
+        <label>Username<input name="username" maxlength="80" required></label>
+        <label>Work email<input type="email" name="email" required></label>
+        <label>Company<input name="company" list="company-options" required></label>
+        <label>Initial password<input type="password" name="password" autocomplete="new-password" required></label>
+        <button class="btn btn-primary" type="submit">Create HR account</button>
+      </form>
+      <p style="font-size:12px; color:var(--text-low); margin-top:10px;">Use a strong initial password: 10+ characters with uppercase, lowercase, a number, and a symbol.</p>
+    </div>
+    <div class="card">
+      <h3 style="margin-bottom:14px;">Create candidate account</h3>
+      <form method="POST" action="{{ url_for('admin_create_candidate_account') }}" style="display:grid; gap:10px;">
+        <label>Candidate name<input name="name" maxlength="150" required></label>
+        <label>Email<input type="email" name="email" required></label>
+        <label>Phone (optional)<input name="phone" placeholder="+1234567890"></label>
+        <label>Initial password<input type="password" name="password" autocomplete="new-password" required></label>
+        <button class="btn btn-primary" type="submit">Create candidate</button>
+      </form>
+      <p style="font-size:12px; color:var(--text-low); margin-top:10px;">Provide the initial password securely to the candidate.</p>
+    </div>
+  </div>
+
+  <div class="card" style="margin-top:24px;">
+    <h3 style="margin-bottom:14px;">HR and manager accounts</h3>
+    {% for staff in staff_accounts.items %}
+      <form method="POST" action="{{ url_for('admin_edit_staff_account', staff_id=staff.id) }}" style="display:grid; grid-template-columns:repeat(auto-fit,minmax(150px,1fr)); gap:10px; align-items:end; padding:14px 0; border-top:1px solid var(--border);">
+        <div><small style="color:var(--text-low);">Role · {{ staff.role|title }} · #{{ staff.id }}</small></div>
+        <label>Username<input name="username" value="{{ staff.username }}" maxlength="80" required></label>
+        <label>Company<input name="company" value="{{ staff.company or '' }}" list="company-options" required></label>
+        <label>Recovery email<input type="email" name="email" value="{{ staff.email or '' }}"></label>
+        <button class="btn btn-ghost btn-sm" type="submit">Save account</button>
+      </form>
+      <div style="display:flex; justify-content:space-between; align-items:center; gap:12px; padding-bottom:12px;">
+        <span class="pill">{{ "Active" if staff.is_active else "Disabled" }}</span>
+        <form method="POST" action="{{ url_for('admin_toggle_staff_account', staff_id=staff.id) }}">
+          <button class="btn btn-ghost btn-sm" type="submit">{{ "Disable" if staff.is_active else "Reactivate" }}</button>
+        </form>
+      </div>
+    {% else %}
+      <p style="color:var(--text-low);">No staff accounts found.</p>
+    {% endfor %}
+    {% if staff_accounts.pages > 1 %}
+      <div style="display:flex; gap:12px; padding-top:12px;">
+        {% if staff_accounts.has_prev %}<a href="{{ url_for('admin_users', q=search, page=staff_accounts.prev_num) }}">Previous staff page</a>{% endif %}
+        <span>Page {{ staff_accounts.page }} of {{ staff_accounts.pages }}</span>
+        {% if staff_accounts.has_next %}<a href="{{ url_for('admin_users', q=search, page=staff_accounts.next_num) }}">Next staff page</a>{% endif %}
+      </div>
+    {% endif %}
+  </div>
+
+  <div class="card" style="margin-top:24px;">
+    <h3 style="margin-bottom:14px;">Candidate accounts</h3>
+    {% for account in candidate_accounts.items %}
+      <form method="POST" action="{{ url_for('admin_edit_candidate_account', account_id=account.id) }}" style="display:grid; grid-template-columns:repeat(auto-fit,minmax(150px,1fr)); gap:10px; align-items:end; padding:14px 0; border-top:1px solid var(--border);">
+        <div><small style="color:var(--text-low);">Account #{{ account.id }} · Candidate #{{ account.candidate_id }}</small></div>
+        <label>Name<input name="name" value="{{ account.candidate.name or '' }}" maxlength="150" required></label>
+        <label>Email<input type="email" name="email" value="{{ account.email }}" required></label>
+        <label>Phone<input name="phone" value="{{ account.candidate.phone or '' }}"></label>
+        <button class="btn btn-ghost btn-sm" type="submit">Save account</button>
+      </form>
+      <div style="display:flex; justify-content:space-between; align-items:center; gap:12px; padding-bottom:12px;">
+        <span class="pill">{{ "Active" if account.is_active else "Disabled" }}</span>
+        <form method="POST" action="{{ url_for('admin_toggle_candidate_account', account_id=account.id) }}">
+          <button class="btn btn-ghost btn-sm" type="submit">{{ "Disable" if account.is_active else "Reactivate" }}</button>
+        </form>
+      </div>
+    {% else %}
+      <p style="color:var(--text-low);">No candidate accounts found.</p>
+    {% endfor %}
+    {% if candidate_accounts.pages > 1 %}
+      <div style="display:flex; gap:12px; padding-top:12px;">
+        {% if candidate_accounts.has_prev %}<a href="{{ url_for('admin_users', q=search, page=candidate_accounts.prev_num) }}">Previous candidate page</a>{% endif %}
+        <span>Page {{ candidate_accounts.page }} of {{ candidate_accounts.pages }}</span>
+        {% if candidate_accounts.has_next %}<a href="{{ url_for('admin_users', q=search, page=candidate_accounts.next_num) }}">Next candidate page</a>{% endif %}
+      </div>
+    {% endif %}
+  </div>
+</section>
+{% endblock %}

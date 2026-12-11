@@ -1,0 +1,37 @@
+{% extends "base.html" %}
+{% block title %}Edit {{ job.title }} — RecruitAI{% endblock %}
+{% block content %}
+<div class="form-shell card glow-card reveal in-view" style="max-width:640px;">
+  <h2>Edit vacancy</h2>
+  <form method="POST">
+    <label>Organisation / company name</label>
+    <input type="text" name="company" maxlength="120" value="{{ job.company or '' }}" required>
+    <label>Job title</label>
+    <input type="text" name="title" value="{{ job.title }}" required>
+    <label>Job description</label>
+    <textarea name="description" rows="8" required>{{ job.description }}</textarea>
+    <label>Required qualifications</label>
+    <textarea name="qualifications" rows="3">{{ job.qualifications or "" }}</textarea>
+    <label>Minimum experience required (years)</label>
+    <input type="number" step="0.5" min="0" name="required_experience" value="{{ job.required_experience }}">
+    <label>Available positions</label>
+    <input type="number" min="1" name="available_positions" value="{{ job.available_positions or 1 }}" required>
+    <label>Application deadline</label>
+    <input type="date" name="application_deadline" value="{{ job.application_deadline or '' }}" min="{{ today }}">
+    <label>Assigned line manager (optional)</label>
+    <select name="assigned_manager_id">
+      <option value="">Not assigned</option>
+      {% for manager in managers %}
+      <option value="{{ manager.id }}" {% if job.assigned_manager_id == manager.id %}selected{% endif %}>{{ manager.username }}</option>
+      {% endfor %}
+    </select>
+    <label>Status</label>
+    <select name="status">
+      <option value="draft" {% if job.status == "draft" %}selected{% endif %}>Draft</option>
+      <option value="published" {% if job.status == "published" %}selected{% endif %}>Published</option>
+      <option value="closed" {% if job.status == "closed" %}selected{% endif %}>Closed</option>
+    </select>
+    <button type="submit" class="btn btn-primary btn-block" style="margin-top:24px;">Save vacancy</button>
+  </form>
+</div>
+{% endblock %}

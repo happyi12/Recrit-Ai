@@ -1,0 +1,31 @@
+{% extends "base.html" %}
+{% block title %}RecruitAI — AI Smart Recruitment System{% endblock %}
+{% block content %}
+
+<section class="hero container" style="padding-top:80px; padding-bottom:70px;">
+  <div class="eyebrow reveal in-view"><span class="dot"></span> AI Recruitment Platform</div>
+  <h1 class="reveal in-view">Find the right job or the right candidate.</h1>
+  <p class="hero-sub reveal in-view">Browse vacancies, apply with your CV, and track your application. Recruiters can post jobs and review candidate performance.</p>
+  <div class="hero-ctas reveal in-view">
+    <a href="{{ url_for('jobs_list') }}" class="btn btn-primary">Browse Open Roles</a>
+    <a href="{{ url_for('candidate_signup') }}" class="btn btn-ghost">Create Candidate Account</a>
+    <a href="{{ url_for('hr_signup') }}" class="btn btn-ghost">Post a Job</a>
+  </div>
+</section>
+
+<section class="section container">
+  <div class="module-grid" style="max-width:900px; margin:auto;">
+    <div class="card module-card reveal">
+      <h3>For Candidates</h3>
+      <p>Explore vacancies, submit applications, complete oral tests, view ATS results, and monitor your performance.</p>
+      <a href="{{ url_for('candidate_signup') }}" class="btn btn-primary btn-sm" style="margin-top:14px;">Get Started</a>
+    </div>
+    <div class="card module-card reveal">
+      <h3>For Employers</h3>
+      <p>Publish job listings, review applications, schedule interviews, and manage hiring teams.</p>
+      <a href="{{ url_for('hr_signup') }}" class="btn btn-ghost btn-sm" style="margin-top:14px;">Post a Vacancy</a>
+    </div>
+  </div>
+</section>
+
+{% endblock %}

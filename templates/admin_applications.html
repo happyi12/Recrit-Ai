@@ -1,0 +1,60 @@
+{% extends "base.html" %}
+{% block title %}All Applications — RecruitAI{% endblock %}
+{% block content %}
+<section class="container" style="padding-top:30px;">
+  <h2>Global Applications</h2>
+  <p style="color:var(--text-low); margin:6px 0 20px;">Review every application and override its status or selection decision. A reason is required and each action is attributed to the administrator. Admin overrides may exceed the vacancy's stated position limit.</p>
+  {% include "admin_nav.html" %}
+
+  <form method="GET" style="display:grid; grid-template-columns:2fr 1fr auto; gap:10px; margin-bottom:24px;">
+    <input type="search" name="q" value="{{ search }}" placeholder="Search candidate name, email, or job title">
+    <select name="status">
+      <option value="">All statuses</option>
+      {% for value in statuses %}
+      <option value="{{ value }}" {% if status == value %}selected{% endif %}>{{ value }}</option>
+      {% endfor %}
+    </select>
+    <button class="btn btn-primary" type="submit">Filter</button>
+  </form>
+
+  {% for application in applications.items %}
+  <div class="card" style="margin-bottom:16px;">
+    <div style="display:flex; justify-content:space-between; flex-wrap:wrap; gap:12px; margin-bottom:14px;">
+      <div>
+        <h3>{{ application.candidate.name }}</h3>
+        <p style="color:var(--text-low);">{{ application.candidate.email }} · {{ application.job.title }} · Application #{{ application.id }}</p>
+      </div>
+      <div style="text-align:right;">
+        <strong>{{ application.status }}</strong>
+        <p style="font-size:12px; color:var(--text-low);">ATS score: {{ application.ats_score if application.ats_score is not none else "N/A" }}</p>
+      </div>
+    </div>
+    <div style="display:flex; gap:10px; margin-bottom:14px;">
+      <a class="btn btn-ghost btn-sm" href="{{ url_for('results', app_id=application.id) }}">View application</a>
+      <a class="btn btn-ghost btn-sm" href="{{ url_for('download_report', app_id=application.id) }}">Download report</a>
+    </div>
+    <form method="POST" action="{{ url_for('admin_update_application_status', app_id=application.id) }}" style="display:grid; grid-template-columns:1fr 2fr auto; gap:10px; align-items:end;">
+      <label>Override status
+        <select name="status" required>
+          {% for value in statuses %}
+          <option value="{{ value }}" {% if application.status == value %}selected{% endif %}>{{ value }}</option>
+          {% endfor %}
+        </select>
+      </label>
+      <label>Reason (required)<input name="reason" maxlength="1000" required placeholder="Reason for this override"></label>
+      <button class="btn btn-primary" type="submit">Apply override</button>
+    </form>
+  </div>
+  {% else %}
+  <div class="card"><p style="color:var(--text-low);">No applications match this search.</p></div>
+  {% endfor %}
+
+  {% if applications.pages > 1 %}
+  <div class="card" style="display:flex; justify-content:space-between;">
+    {% if applications.has_prev %}<a href="{{ url_for('admin_applications', q=search, status=status, page=applications.prev_num) }}">Previous</a>{% else %}<span></span>{% endif %}
+    <span>Page {{ applications.page }} of {{ applications.pages }}</span>
+    {% if applications.has_next %}<a href="{{ url_for('admin_applications', q=search, status=status, page=applications.next_num) }}">Next</a>{% endif %}
+  </div>
+  {% endif %}
+</section>
+{% endblock %}

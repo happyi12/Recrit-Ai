@@ -1,0 +1,61 @@
+{% extends "base.html" %}
+{% block title %}Audit History — RecruitAI{% endblock %}
+{% block content %}
+<section class="container" style="padding-top:30px;">
+  <h2>Audit History</h2>
+  <p style="color:var(--text-low); margin:6px 0 20px;">Administrative and HR actions, plus application status history.</p>
+  {% include "admin_nav.html" %}
+
+  <div class="card" style="margin-bottom:24px;">
+    <h3 style="margin-bottom:14px;">System activity</h3>
+    {% for log in audit_logs.items %}
+    <div style="padding:14px 0; border-top:1px solid var(--border);">
+      <div style="display:flex; justify-content:space-between; gap:14px; flex-wrap:wrap;">
+        <strong>{{ log.action }}</strong>
+        <span style="font-size:12px; color:var(--text-low);">{{ log.created_at.strftime("%Y-%m-%d %H:%M UTC") if log.created_at else "" }}</span>
+      </div>
+      <p style="font-size:13px; color:var(--text-low);">
+        {% if log.admin %}Admin: {{ log.admin.username }}{% elif log.hr %}{{ log.hr.role|title }}: {{ log.hr.username }}{% else %}System / legacy actor{% endif %}
+        | {{ log.entity_type }} #{{ log.entity_id or "not set" }}
+      </p>
+      <p style="font-size:12px; overflow-wrap:anywhere;">{{ log.metadata_json or "{}" }}</p>
+    </div>
+    {% else %}
+    <p style="color:var(--text-low);">No audit events have been recorded.</p>
+    {% endfor %}
+    {% if audit_logs.pages > 1 %}
+    <div style="display:flex; justify-content:space-between; padding-top:14px;">
+      {% if audit_logs.has_prev %}<a href="{{ url_for('admin_audit', log_page=audit_logs.prev_num, history_page=status_history.page) }}">Previous</a>{% else %}<span></span>{% endif %}
+      <span>Page {{ audit_logs.page }} of {{ audit_logs.pages }}</span>
+      {% if audit_logs.has_next %}<a href="{{ url_for('admin_audit', log_page=audit_logs.next_num, history_page=status_history.page) }}">Next</a>{% endif %}
+    </div>
+    {% endif %}
+  </div>
+
+  <div class="card">
+    <h3 style="margin-bottom:14px;">Application status history</h3>
+    {% for item in status_history.items %}
+    <div style="padding:14px 0; border-top:1px solid var(--border);">
+      <div style="display:flex; justify-content:space-between; gap:14px; flex-wrap:wrap;">
+        <strong>{{ item.from_status or "New" }} to {{ item.to_status }}</strong>
+        <span style="font-size:12px; color:var(--text-low);">{{ item.changed_at.strftime("%Y-%m-%d %H:%M UTC") if item.changed_at else "" }}</span>
+      </div>
+      <p style="font-size:13px; color:var(--text-low);">
+        Application #{{ item.application_id }} |
+        {% if item.admin %}Admin: {{ item.admin.username }}{% elif item.hr %}{{ item.hr.role|title }}: {{ item.hr.username }}{% else %}Legacy / system actor{% endif %}
+      </p>
+      {% if item.reason %}<p style="font-size:13px;">{{ item.reason }}</p>{% endif %}
+    </div>
+    {% else %}
+    <p style="color:var(--text-low);">No status changes have been recorded.</p>
+    {% endfor %}
+    {% if status_history.pages > 1 %}
+    <div style="display:flex; justify-content:space-between; padding-top:14px;">
+      {% if status_history.has_prev %}<a href="{{ url_for('admin_audit', log_page=audit_logs.page, history_page=status_history.prev_num) }}">Previous</a>{% else %}<span></span>{% endif %}
+      <span>Page {{ status_history.page }} of {{ status_history.pages }}</span>
+      {% if status_history.has_next %}<a href="{{ url_for('admin_audit', log_page=audit_logs.page, history_page=status_history.next_num) }}">Next</a>{% endif %}
+    </div>
+    {% endif %}
+  </div>
+</section>
+{% endblock %}

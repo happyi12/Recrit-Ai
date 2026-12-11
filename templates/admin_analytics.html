@@ -1,0 +1,46 @@
+{% extends "base.html" %}
+{% block title %}System Analytics — RecruitAI{% endblock %}
+{% block content %}
+<section class="container" style="padding-top:30px;">
+  <h2>System Analytics</h2>
+  <p style="color:var(--text-low); margin:6px 0 20px;">System-wide hiring pipeline and vacancy outcomes.</p>
+  {% include "admin_nav.html" %}
+
+  <div class="module-grid" style="margin-bottom:24px;">
+    {% for label, value in [
+      ("Active staff", staff_count),
+      ("Active candidate accounts", account_count),
+      ("Jobs", job_count),
+      ("Applications", application_count)
+    ] %}
+    <div class="card kpi"><div class="num">{{ value }}</div><div class="cap">{{ label }}</div></div>
+    {% endfor %}
+  </div>
+
+  <div class="card" style="margin-bottom:24px;">
+    <h3 style="margin-bottom:14px;">Application pipeline</h3>
+    {% for status, count in status_counts|dictsort %}
+    <div style="display:grid; grid-template-columns:1fr auto; gap:16px; padding:10px 0; border-top:1px solid var(--border);">
+      <span>{{ status }}</span><strong>{{ count }}</strong>
+    </div>
+    {% else %}
+    <p style="color:var(--text-low);">No applications have been submitted.</p>
+    {% endfor %}
+  </div>
+
+  <div class="card">
+    <h3 style="margin-bottom:14px;">Job outcomes</h3>
+    {% for job in job_metrics %}
+    <div style="display:grid; grid-template-columns:2fr repeat(4,1fr); gap:12px; align-items:center; padding:12px 0; border-top:1px solid var(--border);">
+      <div><strong>{{ job.title }}</strong><p style="font-size:12px; color:var(--text-low);">{{ job.status|title }}</p></div>
+      <span>{{ job.application_count }} applications</span>
+      <span>{{ job.selected_count or 0 }} selected</span>
+      <span>{{ "%.1f"|format(job.average_score) if job.average_score is not none else "N/A" }} avg current score</span>
+      <a href="{{ url_for('job_fairness_audit', job_id=job.id) }}">Fairness review</a>
+    </div>
+    {% else %}
+    <p style="color:var(--text-low);">No jobs have been created.</p>
+    {% endfor %}
+  </div>
+</section>
+{% endblock %}

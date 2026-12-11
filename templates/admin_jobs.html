@@ -1,0 +1,43 @@
+{% extends "base.html" %}
+{% block title %}Manage Jobs — RecruitAI{% endblock %}
+{% block content %}
+<section class="container" style="padding-top:30px;">
+  <h2>Global Job Management</h2>
+  <p style="color:var(--text-low); margin:6px 0 20px;">Review and update vacancies across all HR accounts. Changes are recorded in audit history.</p>
+  {% include "admin_nav.html" %}
+
+  <form method="GET" style="display:grid; grid-template-columns:2fr 1fr auto; gap:10px; margin-bottom:24px;">
+    <input type="search" name="q" value="{{ search }}" placeholder="Search job title">
+    <select name="status">
+      <option value="">All statuses</option>
+      {% for value in ("draft", "published", "closed") %}
+      <option value="{{ value }}" {% if status == value %}selected{% endif %}>{{ value|title }}</option>
+      {% endfor %}
+    </select>
+    <button class="btn btn-primary" type="submit">Filter</button>
+  </form>
+
+  <div class="card">
+    {% for job in jobs.items %}
+    <div style="display:grid; grid-template-columns:2fr 1fr 1fr auto; gap:14px; align-items:center; padding:14px 0; border-top:1px solid var(--border);">
+      <div>
+        <strong>{{ job.title }}</strong>
+        <p style="font-size:12px; color:var(--text-low);">Job #{{ job.id }} · HR account #{{ job.created_by or "unassigned" }}</p>
+      </div>
+      <span>{{ job.status|title }}</span>
+      <span>{{ application_counts.get(job.id, 0) }} applications · {{ job.available_positions or 1 }} positions</span>
+      <a class="btn btn-ghost btn-sm" href="{{ url_for('admin_edit_job', job_id=job.id) }}">Edit</a>
+    </div>
+    {% else %}
+    <p style="color:var(--text-low);">No jobs match this search.</p>
+    {% endfor %}
+    {% if jobs.pages > 1 %}
+    <div style="display:flex; justify-content:space-between; padding-top:16px;">
+      {% if jobs.has_prev %}<a href="{{ url_for('admin_jobs', q=search, status=status, page=jobs.prev_num) }}">Previous</a>{% else %}<span></span>{% endif %}
+      <span>Page {{ jobs.page }} of {{ jobs.pages }}</span>
+      {% if jobs.has_next %}<a href="{{ url_for('admin_jobs', q=search, status=status, page=jobs.next_num) }}">Next</a>{% endif %}
+    </div>
+    {% endif %}
+  </div>
+</section>
+{% endblock %}

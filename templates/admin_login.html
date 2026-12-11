@@ -1,0 +1,20 @@
+{% extends "base.html" %}
+{% block title %}Admin Login — RecruitAI{% endblock %}
+{% block content %}
+<div class="form-shell card glow-card reveal in-view">
+  <h2>Admin Portal</h2>
+  <p style="color:var(--text-low); margin-top:6px; font-size:14px;">Sign in to manage the entire recruitment system.</p>
+  <form method="POST" data-loading-text="Signing in...">
+    <label>Username</label>
+    <input type="text" name="username" placeholder="admin" autocomplete="username" required>
+    <label>Password</label>
+    <input type="password" name="password" placeholder="••••••••" autocomplete="current-password" required>
+    <button type="submit" class="btn btn-primary btn-block" style="margin-top:26px;">Sign in as Admin</button>
+  </form>
+  <p style="margin-top:14px; font-size:13.5px;"><a href="{{ url_for('admin_password_reset_request') }}" style="color:var(--indigo-bright);">Forgot password?</a></p>
+  {% if local_account_setup_available %}
+  <a href="{{ url_for('admin_create_account') }}" class="btn btn-ghost btn-block" style="margin-top:14px;">Create account</a>
+  <p style="margin-top:12px; font-size:12px; color:var(--text-low);">One-time local setup. It replaces the existing admin credentials and is available only from this computer.</p>
+  {% endif %}
+</div>
+{% endblock %}

@@ -1,0 +1,20 @@
+{% extends "base.html" %}
+{% block title %}Candidate Login — RecruitAI{% endblock %}
+{% block content %}
+<div class="form-shell card glow-card reveal in-view">
+  <h2>Candidate login</h2>
+  <p style="color:var(--text-low); margin-top:6px; font-size:14px;">Sign in to track your applications and interviews.</p>
+  <form method="POST">
+    <input type="hidden" name="next" value="{{ next_url }}">
+    <label>Email</label>
+    <input type="email" name="email" autocomplete="email" required>
+    <label>Password</label>
+    <input type="password" name="password" autocomplete="current-password" required>
+    <button type="submit" class="btn btn-primary btn-block" style="margin-top:24px;">Log in</button>
+  </form>
+  <p style="margin-top:18px; font-size:13.5px; color:var(--text-low);">
+    <a href="{{ url_for('candidate_password_reset_request') }}" style="color:var(--indigo-bright);">Forgot password by email or phone?</a>
+    · New candidate? <a href="{{ url_for('candidate_signup') }}" style="color:var(--indigo-bright);">Create an account</a>
+  </p>
+</div>
+{% endblock %}

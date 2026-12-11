@@ -1,0 +1,26 @@
+{% extends "base.html" %}
+{% block title %}Candidate Sign Up — RecruitAI{% endblock %}
+{% block content %}
+<div class="form-shell card glow-card reveal in-view">
+  <h2>Create your candidate account</h2>
+  <p style="color:var(--text-low); margin-top:6px; font-size:14px;">Manage your profile, applications, interviews and notifications.</p>
+  <form method="POST">
+    <input type="hidden" name="next" value="{{ next_url }}">
+    <label>Full name</label>
+    <input type="text" name="name" autocomplete="name" required>
+    <label>Email</label>
+    <input type="email" name="email" autocomplete="email" required>
+    <label>Phone</label>
+    <input type="tel" name="phone" inputmode="tel" pattern="\+?[0-9]{7,15}" minlength="7" maxlength="16" autocomplete="tel">
+    <label>Password (at least 10 characters)</label>
+    <input type="password" name="password" minlength="10" maxlength="128" pattern="(?=.*[a-z])(?=.*[A-Z])(?=.*[0-9])(?=.*[^A-Za-z0-9]).{10,}" data-password-strength autocomplete="new-password" required>
+    <small class="password-help">Use uppercase, lowercase, a number, and a symbol.</small>
+    <label style="display:flex; align-items:flex-start; gap:10px; margin-top:18px;">
+      <input type="checkbox" name="job_alerts" value="1" checked style="width:auto; margin-top:3px;">
+      <span>Email me and show dashboard alerts when a new job is listed.</span>
+    </label>
+    <button type="submit" class="btn btn-primary btn-block" style="margin-top:24px;">Create candidate account</button>
+  </form>
+  <p style="margin-top:18px; font-size:13.5px; color:var(--text-low);">Already registered? <a href="{{ url_for('candidate_login') }}" style="color:var(--indigo-bright);">Log in</a></p>
+</div>
+{% endblock %}

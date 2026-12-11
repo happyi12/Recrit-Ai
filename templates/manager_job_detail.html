@@ -1,0 +1,75 @@
+{% extends "base.html" %}
+{% block title %}{{ job.title }} — Manager Review{% endblock %}
+{% block content %}
+<section class="container" style="padding-top:30px;">
+  <div style="margin-bottom:24px;">
+    <a href="{{ url_for('manager_dashboard') }}" style="font-size:13px; color:var(--text-low);">← Back to manager dashboard</a>
+    <h2 style="margin-top:10px;">{{ job.title }}</h2>
+    <p style="color:var(--text-low); margin-top:6px;">{{ job.description }}</p>
+    <p style="margin-top:8px; font-size:13px;">Vacancy {{ job.status }} · {{ job.available_positions or 1 }} positions</p>
+    <p style="margin-top:8px; font-size:13px; color:var(--text-low);">Candidate scores are job-related decision support; review the listed score components and interview evidence before making hiring decisions.</p>
+  </div>
+
+  <div class="card" style="padding:0; overflow:hidden;">
+    <div style="padding:22px 24px 12px;"><h4>Applicants ({{ applications|length }})</h4></div>
+    {% if not applications %}
+    <p style="padding:20px 24px; color:var(--text-low);">No applications have been submitted.</p>
+    {% else %}
+    <table class="data-table">
+      <thead><tr><th>Rank</th><th>Candidate</th><th>Score details</th><th>Status & interview</th><th>Actions</th></tr></thead>
+      <tbody>
+        {% for item in applications %}
+        {% set application = item.application %}
+        <tr>
+          <td><span class="rank-badge {% if item.rank == 1 %}gold{% endif %}">{{ item.rank if item.rank is not none else "—" }}</span></td>
+          <td>
+            <b style="color:var(--text-hi);">{{ item.candidate.name }}</b><br>
+            <span style="font-size:12.5px; color:var(--text-low);">{{ item.candidate.email or "—" }}</span>
+          </td>
+          <td>
+            <strong>{{ application.ats_score if application.scoring_version != "legacy" else "Legacy score" }}</strong> · {{ application.verdict }}
+            {% if application.scoring_version != "legacy" %}
+            <p style="font-size:12px; margin-top:5px; color:var(--text-low);">
+              Similarity {{ application.semantic_score if application.semantic_score is not none else "N/A" }} ·
+              Skills {{ application.keyword_score if application.keyword_score is not none else "N/A" }} ·
+              Experience {{ application.experience_score if application.experience_score is not none else "N/A" }}
+            </p>
+            {% endif %}
+            <p style="font-size:12px; margin-top:5px;">Matched: {{ application.matched_skills|join(", ") or "—" }}</p>
+            <p style="font-size:12px; margin-top:3px;">Skills to review: {{ application.missing_skills|join(", ") or "—" }}</p>
+          </td>
+          <td>
+            <span class="status-badge status-{{ application.status.replace(' ', '-') }}">{{ application.status }}</span>
+            {% if application.interview_datetime %}
+            <p style="font-size:12px; margin-top:8px;">{{ application.interview_datetime }}</p>
+            {% if application.interview_location %}<p style="font-size:12px;">{{ application.interview_location }}</p>{% endif %}
+            {% if application.meeting_link %}<a href="{{ application.meeting_link }}" target="_blank" rel="noopener">Meeting link</a>{% endif %}
+            <p style="font-size:12px; margin-top:5px;">Interview: {{ application.interview_status }}</p>
+            {% if application.interview_feedback %}<p style="font-size:12px; margin-top:5px;">Feedback: {{ application.interview_feedback }}</p>{% endif %}
+            <form method="POST" action="{{ url_for('manager_save_interview_feedback', app_id=application.id) }}" style="margin-top:10px;">
+              <textarea name="feedback" rows="2" placeholder="Add interview feedback" maxlength="4000">{{ application.interview_feedback or "" }}</textarea>
+              <select name="interview_status" style="margin-top:6px;">
+                {% for status in ["Completed", "Cancelled", "Rescheduled"] %}
+                <option {% if application.interview_status == status %}selected{% endif %}>{{ status }}</option>
+                {% endfor %}
+              </select>
+              <button type="submit" class="btn btn-ghost btn-sm" style="margin-top:6px;">Save feedback</button>
+            </form>
+            {% else %}
+            <p style="font-size:12px; margin-top:6px; color:var(--text-low);">Interview not scheduled yet.</p>
+            {% endif %}
+          </td>
+          <td>
+            {% if item.candidate.resume_path %}
+            <a href="{{ url_for('download_application_resume', app_id=application.id) }}" class="btn btn-ghost btn-sm">CV</a>
+            {% endif %}
+            <a href="{{ url_for('download_report', app_id=application.id) }}" class="btn btn-ghost btn-sm">PDF report</a>
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+    {% endif %}
+  </div>
+</section>
+{% endblock %}

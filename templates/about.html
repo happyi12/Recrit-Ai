@@ -1,0 +1,34 @@
+{% extends "base.html" %}
+{% block title %}About & Contact — RecruitAI{% endblock %}
+{% block content %}
+<section class="container about-layout" style="padding-top:50px;">
+  <aside class="card about-sidebar">
+    <h3 style="margin-bottom:14px;">Portals</h3>
+    <div class="portal-links">
+      <a href="{{ url_for('jobs_list') }}" class="btn btn-primary">Open Roles</a>
+      <a href="{{ url_for('candidate_login') }}" class="btn btn-ghost">Candidate Portal</a>
+      <a href="{{ url_for('hr_login') }}" class="btn btn-ghost">HR Portal</a>
+      <a href="{{ url_for('manager_login') }}" class="btn btn-ghost">Manager Portal</a>
+      <a href="{{ url_for('admin_login') }}" class="btn btn-ghost">Admin Portal</a>
+    </div>
+  </aside>
+
+  <div class="about-main">
+    <div class="card glow-card reveal in-view" style="margin-bottom:24px;">
+      <p class="eyebrow"><span class="dot"></span> About RecruitAI</p>
+      <h2 style="margin-top:10px;">A simple recruitment platform</h2>
+      <p style="color:var(--text-low); line-height:1.7; margin-top:14px;">
+        RecruitAI helps employers publish vacancies and helps candidates apply, complete screening, track applications, and view performance feedback.
+      </p>
+    </div>
+
+    <div class="card reveal in-view">
+      <h3 style="margin-bottom:18px;">Developer contact</h3>
+      <p style="margin-bottom:10px;"><strong>Developer:</strong> Manzi Happy Ivan</p>
+      <p style="margin-bottom:10px;"><strong>Telephone:</strong> <a href="tel:+250793161678">0793161678</a></p>
+      <p style="margin-bottom:10px;"><strong>WhatsApp:</strong> <a href="https://wa.me/25079316178" target="_blank" rel="noopener">079316178</a></p>
+      <p><strong>Email:</strong> <a href="mailto:manzih113@gmail.com">manzih113@gmail.com</a></p>
+    </div>
+  </div>
+</section>
+{% endblock %}

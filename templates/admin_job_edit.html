@@ -1,0 +1,32 @@
+{% extends "base.html" %}
+{% block title %}Edit {{ job.title }} — RecruitAI{% endblock %}
+{% block content %}
+<section class="container" style="padding-top:30px; max-width:860px;">
+  <h2>Edit Job · #{{ job.id }}</h2>
+  <p style="color:var(--text-low); margin:6px 0 20px;">Admin changes apply to the shared vacancy and are recorded in audit history.</p>
+  {% include "admin_nav.html" %}
+  <form method="POST" class="card" style="display:grid; gap:14px;">
+    <label>Organisation / company<input name="company" maxlength="120" value="{{ job.company or '' }}" required></label>
+    <label>Job title<input name="title" maxlength="150" value="{{ job.title }}" required></label>
+    <label>Description<textarea name="description" rows="8" required>{{ job.description }}</textarea></label>
+    <label>Qualifications<textarea name="qualifications" rows="4">{{ job.qualifications or "" }}</textarea></label>
+    <div class="grid-2">
+      <label>Required experience (years)<input type="number" min="0" step="0.5" name="required_experience" value="{{ job.required_experience or 0 }}" required></label>
+      <label>Available positions<input type="number" min="1" name="available_positions" value="{{ job.available_positions or 1 }}" required></label>
+      <label>Application deadline<input type="date" name="application_deadline" value="{{ job.application_deadline or '' }}" min="{{ today }}"></label>
+      <label>Status
+        <select name="status" required>
+          {% for value in ("draft", "published", "closed") %}
+          <option value="{{ value }}" {% if job.status == value %}selected{% endif %}>{{ value|title }}</option>
+          {% endfor %}
+        </select>
+      </label>
+    </div>
+    <p style="font-size:12px; color:var(--text-low);">Required skills are recalculated from the description and qualifications when saved.</p>
+    <div style="display:flex; gap:10px;">
+      <button class="btn btn-primary" type="submit">Save changes</button>
+      <a class="btn btn-ghost" href="{{ url_for('admin_jobs') }}">Cancel</a>
+    </div>
+  </form>
+</section>
+{% endblock %}

@@ -1,0 +1,228 @@
+{% extends "base.html" %}
+{% block title %}{{ job.title }} — Candidates{% endblock %}
+{% block head %}
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+{% endblock %}
+{% block content %}
+<section class="container" style="padding-top:30px;">
+  <div style="margin-bottom:26px;">
+    <a href="{{ url_for('hr_dashboard') }}" style="font-size:13px; color:var(--text-low);">← Back to dashboard</a>
+    <h2 style="margin-top:10px;">{{ job.title }}</h2>
+    {% if job.company %}<p style="margin-top:6px; color:var(--text-low);"><strong>Organisation:</strong> {{ job.company }}</p>{% endif %}
+    <p style="color:var(--text-low); margin-top:6px; max-width:700px;">{{ job.description[:200] }}{% if job.description|length > 200 %}…{% endif %}</p>
+    {% if job.qualifications %}<p style="margin-top:8px; max-width:700px;">Qualifications: {{ job.qualifications }}</p>{% endif %}
+    <p style="margin-top:8px; font-size:13px; color:var(--text-low);">
+      Vacancy {{ job.status }} · {{ job.available_positions or 1 }} positions
+      {% if job.application_deadline %} · Deadline {{ job.application_deadline }}{% endif %}
+      · Line manager: {{ job.assigned_manager.username if job.assigned_manager else "Not assigned" }}
+    </p>
+    <p style="margin-top:8px; font-size:13px; color:var(--text-low);">
+      Ranking uses base weights of qualification similarity (40%), skill overlap (40%), and experience fit (20%),
+      normalized over criteria specified for this vacancy.
+      AI assessments support, but do not replace, HR decisions.
+    </p>
+    <div style="margin-top:12px;">{% for s in job.required_skills %}<span class="pill pill-neutral">{{ s }}</span>{% endfor %}</div>
+    <p style="margin-top:10px; font-size:13px; color:var(--text-low);">Apply link: <a href="{{ url_for('apply', job_id=job.id) }}" style="color:var(--indigo-bright);">{{ request.host_url }}apply/{{ job.id }}</a></p>
+    <div style="display:flex; gap:8px; flex-wrap:wrap; margin-top:14px;">
+      <a href="{{ url_for('job_edit', job_id=job.id) }}" class="btn btn-ghost btn-sm">Edit vacancy</a>
+      <a href="{{ url_for('download_recruitment_report', job_id=job.id) }}" class="btn btn-ghost btn-sm">Recruitment report PDF</a>
+      <a href="{{ url_for('download_candidate_performance', job_id=job.id) }}" class="btn btn-primary btn-sm">Candidate performance Excel</a>
+      <a href="{{ url_for('job_fairness_audit', job_id=job.id) }}" class="btn btn-ghost btn-sm">Fairness review</a>
+      {% if job.status == "published" %}
+      <form method="POST" action="{{ url_for('job_close', job_id=job.id) }}"><button class="btn btn-ghost btn-sm" type="submit">Close vacancy</button></form>
+      {% else %}
+      <form method="POST" action="{{ url_for('job_publish', job_id=job.id) }}"><button class="btn btn-primary btn-sm" type="submit">Publish vacancy</button></form>
+      {% endif %}
+      <form method="POST" action="{{ url_for('job_delete', job_id=job.id) }}" onsubmit="return confirm('Permanently delete this vacancy and all {{ job.applications|length }} application(s)? This cannot be undone.');">
+        <button class="btn btn-ghost btn-sm" type="submit">Delete vacancy</button>
+      </form>
+    </div>
+  </div>
+
+  {% if applications %}
+  <div class="grid-2" style="margin-bottom:24px;">
+    <div class="card reveal in-view">
+      <h4 style="margin-bottom:16px;">Score distribution</h4>
+      <canvas id="scoreChart" height="180"></canvas>
+    </div>
+    <div class="card reveal in-view">
+      <h4 style="margin-bottom:16px;">Top matched skills</h4>
+      <canvas id="skillChart" height="180"></canvas>
+    </div>
+  </div>
+  {% endif %}
+
+  <div class="card reveal in-view" style="padding:0; overflow:hidden;">
+    <div style="padding:22px 24px 6px;">
+      <h4>Applicants ({{ applications|length }})</h4>
+      <form method="GET" style="display:flex; gap:10px; flex-wrap:wrap; margin-top:14px;">
+        <input type="search" name="q" value="{{ request.args.get('q', '') }}" placeholder="Search name or email" style="max-width:260px;">
+        <select name="status" style="max-width:220px;">
+          <option value="">All statuses</option>
+          {% for status in ["Submitted", "Under Review", "Shortlisted", "Interview Scheduled", "Selected", "Rejected"] %}
+          <option value="{{ status }}" {% if request.args.get('status') == status %}selected{% endif %}>{{ status }}</option>
+          {% endfor %}
+        </select>
+        <button class="btn btn-ghost btn-sm" type="submit">Filter</button>
+      </form>
+    </div>
+    {% if not applications %}
+      <p style="padding:30px 24px; color:var(--text-low);">No applications yet. Share the apply link above.</p>
+    {% else %}
+    <table class="data-table">
+      <thead><tr><th>Rank</th><th>Candidate</th><th>ATS Score</th><th>Verdict</th><th>Status</th><th>Actions</th></tr></thead>
+      <tbody>
+        {% for a in applications %}
+        <tr>
+          <td><span class="rank-badge {% if a.rank == 1 %}gold{% endif %}">{{ a.rank if a.rank is not none else "—" }}</span></td>
+          <td>
+            <b style="color:var(--text-hi);">{{ a.candidate.name }}</b><br>
+            <span style="font-size:12.5px; color:var(--text-low);">{{ a.candidate.email or "—" }}</span>
+            <details style="margin-top:8px; font-size:12.5px;">
+              <summary style="cursor:pointer;">Candidate profile</summary>
+              <p style="margin-top:6px;">Date of birth: {{ a.candidate.date_of_birth.strftime("%Y-%m-%d") if a.candidate.date_of_birth else "Not provided" }}</p>
+              <p style="margin-top:6px;">Phone: {{ a.candidate.phone or "—" }}</p>
+              <p style="margin-top:4px;">Experience: {{ a.candidate.experience_years or 0 }} years</p>
+              <p style="margin-top:4px;">Education: {{ a.candidate.education|join(", ") or "Not provided" }}</p>
+              <p style="margin-top:4px;">Experience: {{ a.candidate.experience|join("; ") or "Not provided" }}</p>
+              <p style="margin-top:4px;">Skills: {{ a.candidate.skills|join(", ") or "Not provided" }}</p>
+              <p style="margin-top:4px;">Certifications: {{ a.candidate.certifications|join(", ") or "Not provided" }}</p>
+              <p style="margin-top:4px;">Oral communication mark: {{ a.application.oral_test_score ~ " / 50" if a.application.oral_test_score is not none else "Not completed" }}</p>
+              {% if a.application.oral_test_answers %}
+              <details style="margin-top:6px;">
+                <summary style="cursor:pointer;">Oral test responses</summary>
+                {% for answer in a.application.oral_test_answers %}
+                <p style="margin-top:6px;"><strong>{{ answer.question }}</strong></p>
+                <p>{{ answer.transcript }}</p>
+                <p style="color:var(--text-low);">Transcript relevance: {{ answer.relevance_percent }}% · Mark: {{ answer.mark_out_of_10 }} / 10</p>
+                {% endfor %}
+              </details>
+              {% endif %}
+              {% for document in a.application.documents %}
+              <p style="margin-top:4px;">{{ "Application letter" if document.document_type == "application_letter" else "Transcript / certificate" }}:
+                <a href="{{ url_for('download_application_document', app_id=a.application.id, document_id=document.id) }}">{{ document.original_filename }}</a>
+              </p>
+              {% endfor %}
+            </details>
+          </td>
+          <td style="font-family:var(--font-mono); color:var(--text-hi);">
+            {% if a.verdict == "No requirements specified" %}N/A
+            {% elif a.scoring_version == "legacy" %}Legacy: {{ a.ats_score }}
+            {% else %}{{ a.ats_score }}{% endif %}
+          </td>
+          <td>{{ a.verdict }}</td>
+          <td><span class="status-badge status-{{ a.status.replace(' ', '-') }}">{{ a.status }}</span></td>
+          <td>
+            <div style="display:flex; gap:6px; flex-wrap:wrap;">
+              <a href="{{ url_for('download_report', app_id=a.application.id) }}" class="btn btn-ghost btn-sm">PDF</a>
+              {% if a.candidate.resume_path %}
+              <a href="{{ url_for('download_application_resume', app_id=a.application.id) }}" class="btn btn-ghost btn-sm">CV</a>
+              {% endif %}
+              {% if a.candidate.email %}
+              <button type="button" class="btn btn-ghost btn-sm" onclick="document.getElementById('email-{{ a.application.id }}').classList.toggle('open-modal')">Write email</button>
+              {% endif %}
+              {% if a.status not in ["Selected", "Rejected"] %}
+              <button class="btn btn-primary btn-sm" onclick="document.getElementById('sched-{{ a.application.id }}').classList.toggle('open-modal')">Schedule</button>
+              {% endif %}
+            </div>
+          </td>
+        </tr>
+        {% if a.candidate.email %}
+        <tr id="email-{{ a.application.id }}" class="schedule-row" style="display:none;">
+          <td colspan="6" style="background:rgba(255,255,255,0.02);">
+            <form method="POST" action="{{ url_for('send_application_decision_email', app_id=a.application.id) }}" style="display:grid; gap:10px; padding:10px 0;">
+              <p style="font-size:13px; color:var(--text-low);">
+                Send a final success or rejection email to <b style="color:var(--text-hi);">{{ a.candidate.email }}</b>.
+              </p>
+              <input type="text" name="subject" required placeholder="Email subject" value="Update on your application for {{ job.title }}">
+              <textarea name="body" rows="5" required placeholder="Write the email message..." style="min-height:110px;">Dear {{ a.candidate.name }},
+
+Thank you for applying for the {{ job.title }} position.
+
+{% if a.status == "Selected" %}We are pleased to inform you that your application was successful. We will share the next steps shortly.
+{% elif a.status == "Rejected" %}After careful consideration, we will not be moving forward with your application at this time.
+{% else %}We have reviewed your application and would like to provide you with an update.
+{% endif %}
+Best regards,
+Recruitment Team</textarea>
+              <div style="display:flex; gap:8px; flex-wrap:wrap;">
+                <button type="submit" name="decision" value="selected" class="btn btn-primary btn-sm">Email successful candidate</button>
+                <button type="submit" name="decision" value="rejected" class="btn btn-ghost btn-sm">Email unsuccessful candidate</button>
+              </div>
+            </form>
+          </td>
+        </tr>
+        {% endif %}
+        {% if a.status not in ["Selected", "Rejected"] %}
+        <tr id="sched-{{ a.application.id }}" class="schedule-row" style="display:none;">
+          <td colspan="6" style="background:rgba(255,255,255,0.02);">
+            <form method="POST" action="{{ url_for('schedule_interview', app_id=a.application.id) }}" style="display:flex; gap:12px; align-items:center; flex-wrap:wrap; padding:10px 0;">
+              <input type="datetime-local" name="datetime" required style="max-width:230px;">
+              <input type="text" name="location" placeholder="Location" style="max-width:180px;">
+              <input type="url" name="meeting_link" placeholder="Meeting link (optional)" style="max-width:240px;">
+              <button type="submit" class="btn btn-gold btn-sm">Confirm & Notify</button>
+            </form>
+            <form method="POST" action="{{ url_for('update_status', app_id=a.application.id) }}" style="display:flex; gap:8px; align-items:center; margin-top:8px;">
+              <select name="status" style="max-width:220px;">
+                {% for status in ["Submitted", "Under Review", "Shortlisted", "Interview Scheduled", "Selected", "Rejected"] %}
+                <option {% if a.status == status %}selected{% endif %}>{{ status }}</option>
+                {% endfor %}
+              </select>
+              <input type="text" name="reason" placeholder="Decision/review reason (optional)" style="max-width:290px;">
+              <button type="submit" class="btn btn-ghost btn-sm">Update status</button>
+            </form>
+            {% if a.application.interview_datetime %}
+            <p style="font-size:13px; margin-top:10px;">Interview: {{ a.application.interview_datetime }}
+              {% if a.application.interview_location %} · {{ a.application.interview_location }}{% endif %}
+              {% if a.application.meeting_link %} · <a href="{{ a.application.meeting_link }}" target="_blank" rel="noopener">Meeting link</a>{% endif %}
+            </p>
+            <form method="POST" action="{{ url_for('save_interview_feedback', app_id=a.application.id) }}" style="display:flex; gap:8px; align-items:center; flex-wrap:wrap; margin-top:10px;">
+              <textarea name="feedback" rows="2" placeholder="Interview feedback" style="max-width:440px;">{{ a.application.interview_feedback or "" }}</textarea>
+              <select name="interview_status" style="max-width:180px;">
+                {% for status in ["Completed", "Cancelled", "Rescheduled"] %}
+                <option {% if a.application.interview_status == status %}selected{% endif %}>{{ status }}</option>
+                {% endfor %}
+              </select>
+              <button type="submit" class="btn btn-ghost btn-sm">Save feedback</button>
+            </form>
+            {% endif %}
+          </td>
+        </tr>
+        {% endif %}
+        {% endfor %}
+      </tbody>
+    </table>
+    {% endif %}
+  </div>
+</section>
+
+<style>
+.schedule-row.open-modal, tr.schedule-row.open-modal { display: table-row !important; }
+</style>
+
+<script>
+{% if applications %}
+const scoreCtx = document.getElementById('scoreChart');
+new Chart(scoreCtx, {
+  type: 'bar',
+  data: {
+    labels: {{ applications|map(attribute='candidate.name')|list|tojson }},
+    datasets: [{ data: {{ chart_scores|tojson }}, backgroundColor: '#7c8cff', borderRadius: 6 }]
+  },
+  options: { plugins: { legend: { display: false } }, scales: { y: { beginAtZero: true, max: 100, grid: { color: 'rgba(255,255,255,0.06)' }, ticks: { color: '#9AA0C3' } }, x: { grid: { display: false }, ticks: { color: '#9AA0C3' } } } }
+});
+
+fetch("{{ url_for('job_analytics', job_id=job.id) }}").then(r => r.json()).then(data => {
+  const entries = Object.entries(data.skill_counts).sort((a,b) => b[1]-a[1]).slice(0, 8);
+  new Chart(document.getElementById('skillChart'), {
+    type: 'doughnut',
+    data: {
+      labels: entries.map(e => e[0]),
+      datasets: [{ data: entries.map(e => e[1]), backgroundColor: ['#7c8cff','#e4a93b','#3ecf8e','#f16565','#5468f5','#f6c35e','#9aa0c3','#2c3488'] }]
+    },
+    options: { plugins: { legend: { position: 'bottom', labels: { color: '#9AA0C3', boxWidth: 10, font: { size: 11 } } } } }
+  });
+});
+{% endif %}
+</script>
+{% endblock %}

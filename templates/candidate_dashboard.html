@@ -1,0 +1,128 @@
+{% extends "base.html" %}
+{% block title %}My Applications — RecruitAI{% endblock %}
+{% block content %}
+<section class="container" style="padding-top:32px;">
+  <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:14px; margin-bottom:26px;">
+    <div>
+      <h2>Welcome, {{ candidate.name }}</h2>
+      <p style="color:var(--text-low); margin-top:6px;">Track applications, interviews and recruitment updates.</p>
+    </div>
+    <div style="display:flex; gap:8px; flex-wrap:wrap;">
+      <a href="{{ url_for('candidate_profile') }}" class="btn btn-ghost">Edit profile</a>
+      <a href="{{ url_for('jobs_list') }}" class="btn btn-primary">Browse vacancies</a>
+    </div>
+  </div>
+
+  {% set ns = namespace(ats_total=0, ats_count=0, oral_total=0, oral_count=0, voice_total=0, voice_count=0) %}
+  {% for application in applications %}
+    {% if application.scoring_version != 'legacy' and application.verdict != 'No requirements specified' and application.ats_score is not none %}
+      {% set ns.ats_total = ns.ats_total + application.ats_score %}
+      {% set ns.ats_count = ns.ats_count + 1 %}
+    {% endif %}
+    {% if application.oral_test_score is not none %}
+      {% set ns.oral_total = ns.oral_total + application.oral_test_score %}
+      {% set ns.oral_count = ns.oral_count + 1 %}
+    {% endif %}
+    {% if application.voice_eval and application.voice_eval.get('answered') %}
+      {% set ns.voice_total = ns.voice_total + (application.voice_eval.get('avg_score') or 0) %}
+      {% set ns.voice_count = ns.voice_count + 1 %}
+    {% endif %}
+  {% endfor %}
+
+  <div class="card" style="margin-bottom:24px;">
+    <h3 style="margin-bottom:16px;">My performance</h3>
+    <div class="module-grid">
+      <div class="kpi">
+        <div class="num">{% if ns.ats_count %}{{ (ns.ats_total / ns.ats_count)|round(1) }}%{% else %}N/A{% endif %}</div>
+        <div class="cap">Average ATS score</div>
+      </div>
+      <div class="kpi">
+        <div class="num">{% if ns.oral_count %}{{ (ns.oral_total / ns.oral_count)|round(1) }}/50{% else %}N/A{% endif %}</div>
+        <div class="cap">Average oral test</div>
+      </div>
+      <div class="kpi">
+        <div class="num">{% if ns.voice_count %}{{ (ns.voice_total / ns.voice_count)|round(1) }}%{% else %}N/A{% endif %}</div>
+        <div class="cap">Voice interview relevance</div>
+      </div>
+      <div class="kpi">
+        <div class="num">{{ applications|length }}</div>
+        <div class="cap">Applications</div>
+      </div>
+    </div>
+  </div>
+
+  {% if notifications %}
+  <div class="card" style="margin-bottom:24px;">
+    <h3 style="margin-bottom:12px;">Notifications</h3>
+    {% for notification in notifications %}
+    <div style="display:flex; justify-content:space-between; align-items:center; gap:12px; padding:10px 0; border-top:1px solid var(--border);">
+      <div>
+        <strong style="color:var(--text-hi);">{{ notification.title }}</strong>
+        <p style="font-size:13px; margin-top:4px;">{{ notification.message }}</p>
+      </div>
+      {% if not notification.read_at %}
+      <form method="POST" action="{{ url_for('mark_candidate_notification_read', notification_id=notification.id) }}">
+        <button type="submit" class="btn btn-ghost btn-sm">Mark read</button>
+      </form>
+      {% endif %}
+    </div>
+    {% endfor %}
+  </div>
+  {% endif %}
+
+  <div class="card" style="padding:0; overflow:hidden;">
+    <div style="padding:22px 24px;">
+      <h3>Application progress</h3>
+    </div>
+    {% if applications %}
+    <div style="overflow-x:auto;">
+      <table class="data-table">
+        <thead><tr><th>Position</th><th>Applied</th><th>ATS</th><th>Oral test</th><th>Status</th><th>Interview</th><th>Details</th></tr></thead>
+        <tbody>
+          {% for application in applications %}
+          <tr>
+            <td><strong style="color:var(--text-hi);">{{ application.job.title }}</strong></td>
+            <td>{{ application.created_at.strftime("%d %b %Y") }}</td>
+            <td>
+              {% if application.scoring_version == 'legacy' %}Legacy
+              {% elif application.verdict == 'No requirements specified' %}N/A
+              {% else %}{{ application.ats_score }}%{% endif %}
+            </td>
+            <td>
+              {% if application.oral_test_score is not none %}{{ application.oral_test_score }}/50
+              {% elif application.oral_test_required %}Not completed
+              {% else %}Not required{% endif %}
+            </td>
+            <td><span class="status-badge status-{{ application.status.replace(' ', '-') }}">{{ application.status }}</span></td>
+            <td>
+              {% if application.interview_datetime %}
+                {{ application.interview_datetime }}
+                {% if application.interview_location %}<br>{{ application.interview_location }}{% endif %}
+                {% if application.meeting_link %}<br><a href="{{ application.meeting_link }}" target="_blank" rel="noopener">Join meeting</a>{% endif %}
+              {% else %}Not scheduled{% endif %}
+            </td>
+            <td>
+              <a href="{{ url_for('results', app_id=application.id) }}" class="btn btn-ghost btn-sm">Screening details</a>
+              {% if application.oral_test_required and not application.oral_test_completed_at %}
+              <a href="{{ url_for('oral_communication_test', app_id=application.id) }}" class="btn btn-primary btn-sm">Complete oral test</a>
+              {% elif application.oral_test_score is not none %}
+              <span class="pill">Oral mark {{ application.oral_test_score }}/50</span>
+              {% endif %}
+              {% if application.candidate.resume_path %}
+              <a href="{{ url_for('download_application_resume', app_id=application.id) }}" class="btn btn-ghost btn-sm">CV</a>
+              {% endif %}
+            </td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    {% else %}
+    <div style="padding:8px 24px 28px;">
+      <p style="color:var(--text-low);">You have not applied to a vacancy yet.</p>
+      <a href="{{ url_for('jobs_list') }}" class="btn btn-primary" style="margin-top:16px;">Browse open roles</a>
+    </div>
+    {% endif %}
+  </div>
+</section>
+{% endblock %}

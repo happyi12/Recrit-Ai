@@ -1,0 +1,31 @@
+{% extends "base.html" %}
+{% block title %}Line Manager Dashboard — RecruitAI{% endblock %}
+{% block content %}
+<section class="container" style="padding-top:30px;">
+  <div style="margin-bottom:30px;">
+    <h2>{{ manager.company }} — Line Manager Dashboard</h2>
+    <p style="color:var(--text-low); margin-top:6px;">Signed in as {{ manager.username }}. You can only access vacancies assigned to you.</p>
+  </div>
+  {% if job_stats %}
+  <div class="module-grid">
+    {% for item in job_stats %}
+    <a href="{{ url_for('manager_job_detail', job_id=item.job.id) }}" class="card module-card card-hover" style="display:block;">
+      <h4 style="font-size:17px; margin-bottom:10px;">{{ item.job.title }}</h4>
+      <p style="margin-bottom:14px;">{{ item.job.description[:140] }}{% if item.job.description|length > 140 %}…{% endif %}</p>
+      <p style="font-size:12px; color:var(--text-low);">Vacancy: {{ item.job.status|title }}</p>
+      <div style="display:flex; gap:22px; margin-top:16px;">
+        <div class="kpi"><div class="num">{{ item.count }}</div><div class="cap">Applicants</div></div>
+        <div class="kpi"><div class="num">{{ item.awaiting }}</div><div class="cap">Awaiting review</div></div>
+        <div class="kpi"><div class="num">{{ item.interviews }}</div><div class="cap">Scheduled interviews</div></div>
+      </div>
+    </a>
+    {% endfor %}
+  </div>
+  {% else %}
+  <div class="card" style="text-align:center; padding:50px 20px;">
+    <h3>No vacancies assigned</h3>
+    <p style="color:var(--text-low); margin-top:10px;">Ask HR to assign you to a vacancy in your company.</p>
+  </div>
+  {% endif %}
+</section>
+{% endblock %}

@@ -1,0 +1,19 @@
+{% extends "base.html" %}
+{% block title %}Create Admin Account — RecruitAI{% endblock %}
+{% block content %}
+<div class="form-shell card glow-card reveal in-view">
+  <h2>Create admin account</h2>
+  <p style="color:var(--text-low); margin-top:6px; font-size:14px;">Set new credentials for the existing local admin account. This setup can only be used once from this computer.</p>
+  <form method="POST">
+    <label>New username</label>
+    <input type="text" name="username" maxlength="80" autocomplete="username" required>
+    <label>New password</label>
+    <input type="password" name="password" minlength="10" maxlength="128" pattern="(?=.*[a-z])(?=.*[A-Z])(?=.*[0-9])(?=.*[^A-Za-z0-9]).{10,}" autocomplete="new-password" required>
+    <label>Confirm new password</label>
+    <input type="password" name="password_confirm" minlength="10" maxlength="128" autocomplete="new-password" required>
+    <small class="password-help">Use at least 10 characters with uppercase, lowercase, a number, and a symbol.</small>
+    <button type="submit" class="btn btn-primary btn-block" style="margin-top:24px;">Create account</button>
+  </form>
+  <p style="margin-top:14px; font-size:13px;"><a href="{{ url_for('admin_login') }}" style="color:var(--indigo-bright);">Back to admin login</a></p>
+</div>
+{% endblock %}

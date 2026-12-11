@@ -1,0 +1,16 @@
+{% extends "base.html" %}
+{% block title %}Line Manager Login — RecruitAI{% endblock %}
+{% block content %}
+<div class="form-shell card glow-card reveal in-view">
+  <h2>Line manager login</h2>
+  <p style="color:var(--text-low); margin-top:6px; font-size:14px;">Sign in to review vacancies assigned to you.</p>
+  <form method="POST" data-loading-text="Logging in...">
+    <label>Username</label>
+    <input type="text" name="username" required autocomplete="username">
+    <label>Password</label>
+    <input type="password" name="password" required autocomplete="current-password">
+    <button type="submit" class="btn btn-primary btn-block" style="margin-top:26px;">Log in</button>
+  </form>
+  <p style="margin-top:14px; font-size:13.5px;"><a href="{{ url_for('staff_password_reset_request') }}" style="color:var(--indigo-bright);">Forgot or reset password?</a></p>
+</div>
+{% endblock %}

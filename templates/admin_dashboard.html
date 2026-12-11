@@ -1,0 +1,134 @@
+{% extends "base.html" %}
+{% block title %}Admin Dashboard — RecruitAI{% endblock %}
+{% block content %}
+<section class="container" style="padding-top:30px;">
+  <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:16px; margin-bottom:36px;">
+    <div>
+      <h2>System Administration</h2>
+      <p style="color:var(--text-low); margin-top:6px;">Signed in as {{ admin.full_name or admin.username }}</p>
+    </div>
+  </div>
+  {% include "admin_nav.html" %}
+
+  <datalist id="company-options">
+    {% for company_name in companies %}<option value="{{ company_name }}">{% endfor %}
+  </datalist>
+
+  <div class="card" style="margin-bottom:28px;">
+    <h3 style="margin-bottom:8px;">Companies</h3>
+    <p style="font-size:13px; color:var(--text-low); margin-bottom:16px;">Register multiple organisations for HR, manager, and vacancy assignments.</p>
+    <form method="POST" action="{{ url_for('admin_add_company') }}" style="display:flex; gap:10px; align-items:end; margin-bottom:12px;">
+      <div style="flex:1;"><label>Company name</label><input type="text" name="name" maxlength="120" placeholder="Acme Corporation" required></div>
+      <button type="submit" class="btn btn-primary">Add company</button>
+    </form>
+    {% if companies %}
+      <div style="display:flex; flex-wrap:wrap; gap:8px;">
+        {% for company_name in companies %}
+        <span class="pill">{{ company_name }}</span>
+        {% endfor %}
+      </div>
+    {% else %}
+      <p style="color:var(--text-low);">No companies have been registered.</p>
+    {% endif %}
+  </div>
+
+  <div class="module-grid" style="margin-bottom:28px;">
+    {% for label, value in [
+      ("HR accounts", dashboard.hr_users),
+      ("Line managers", dashboard.line_managers),
+      ("Candidate accounts", dashboard.candidate_accounts),
+      ("Disabled accounts", dashboard.inactive_accounts),
+      ("Candidates", dashboard.candidates),
+      ("Total jobs", dashboard.jobs),
+      ("Published jobs", dashboard.published_jobs),
+      ("Applications", dashboard.applications),
+      ("Selected", dashboard.selected),
+      ("Shortlisted", dashboard.shortlisted),
+      ("Rejected", dashboard.rejected),
+      ("Notifications", dashboard.notifications)
+    ] %}
+    <div class="card kpi"><div class="num">{{ value }}</div><div class="cap">{{ label }}</div></div>
+    {% endfor %}
+  </div>
+
+  <div class="card" style="margin-bottom:28px;">
+    <h3 style="margin-bottom:8px;">Create a line-manager account</h3>
+    <p style="font-size:13px; color:var(--text-low); margin-bottom:16px;">HR can assign managers to vacancies with the same company name. Managers only see vacancies assigned to their account.</p>
+    <form method="POST" action="{{ url_for('admin_create_line_manager') }}" style="display:grid; grid-template-columns:repeat(auto-fit,minmax(180px,1fr)); gap:12px; align-items:end;">
+      <div><label>Username</label><input type="text" name="username" required autocomplete="off"></div>
+      <div><label>Work email</label><input type="email" name="email" required autocomplete="email"></div>
+      <div><label>Company</label><input type="text" name="company" list="company-options" required></div>
+      <div><label>Initial password</label><input type="password" name="password" required autocomplete="new-password"></div>
+      <button type="submit" class="btn btn-primary">Create manager</button>
+    </form>
+    <p style="font-size:12px; color:var(--text-low); margin-top:10px;">Password must have 10+ characters with uppercase, lowercase, a number, and a symbol.</p>
+  </div>
+
+  <div class="card" style="margin-bottom:28px;">
+    <h3 style="margin-bottom:16px;">Line Manager Accounts</h3>
+    {% if manager_users %}
+      {% for manager in manager_users %}
+      <div style="display:flex; justify-content:space-between; gap:16px; padding:12px 0; border-top:1px solid var(--border);">
+        <div><strong>{{ manager.username }}</strong><p style="font-size:13px; color:var(--text-low);">{{ manager.company }}</p></div>
+        <span style="font-size:12px; color:var(--text-low);">Account #{{ manager.id }}</span>
+      </div>
+      <form method="POST" action="{{ url_for('admin_update_staff_email', staff_id=manager.id) }}" style="display:flex; gap:8px; align-items:center; padding:0 0 12px;">
+        <input type="email" name="email" value="{{ manager.email or '' }}" placeholder="Recovery email" aria-label="Recovery email for {{ manager.username }}">
+        <button type="submit" class="btn btn-ghost btn-sm">Save email</button>
+      </form>
+      {% endfor %}
+    {% else %}
+      <p style="color:var(--text-low);">No line-manager accounts exist yet.</p>
+    {% endif %}
+  </div>
+
+  <div class="card" style="margin-bottom:28px;">
+    <h3 style="margin-bottom:16px;">HR Accounts</h3>
+    {% if hr_users %}
+      {% for hr in hr_users %}
+      <div style="display:flex; justify-content:space-between; gap:16px; padding:12px 0; border-top:1px solid var(--border);">
+        <div><strong>{{ hr.username }}</strong><p style="font-size:13px; color:var(--text-low);">{{ hr.company }}</p></div>
+        <span style="font-size:12px; color:var(--text-low);">Account #{{ hr.id }}</span>
+      </div>
+      <form method="POST" action="{{ url_for('admin_update_staff_email', staff_id=hr.id) }}" style="display:flex; gap:8px; align-items:center; padding:0 0 12px;">
+        <input type="email" name="email" value="{{ hr.email or '' }}" placeholder="Recovery email" aria-label="Recovery email for {{ hr.username }}">
+        <button type="submit" class="btn btn-ghost btn-sm">Save email</button>
+      </form>
+      {% endfor %}
+    {% else %}
+      <p style="color:var(--text-low);">No HR accounts exist yet.</p>
+    {% endif %}
+  </div>
+
+  <div class="card" style="margin-bottom:28px;">
+    <h3 style="margin-bottom:16px;">Recent Jobs</h3>
+    {% if recent_jobs %}
+      {% for job in recent_jobs %}
+      <div style="display:flex; justify-content:space-between; gap:16px; padding:12px 0; border-top:1px solid var(--border);">
+        <strong>{{ job.title }}</strong>
+        <span style="display:flex; gap:12px; align-items:center; font-size:12px; color:var(--text-low);">
+          {{ job.status|title }}
+          <a href="{{ url_for('job_fairness_audit', job_id=job.id) }}" style="color:var(--indigo-bright);">Fairness review</a>
+        </span>
+      </div>
+      {% endfor %}
+    {% else %}
+      <p style="color:var(--text-low);">No jobs have been posted.</p>
+    {% endif %}
+  </div>
+
+  <div class="card">
+    <h3 style="margin-bottom:16px;">Recent Applications</h3>
+    {% if recent_applications %}
+      {% for application in recent_applications %}
+      <div style="display:flex; justify-content:space-between; gap:16px; padding:12px 0; border-top:1px solid var(--border);">
+        <strong>{{ application.candidate.name }}</strong>
+        <span style="font-size:12px; color:var(--text-low);">{{ application.status }}</span>
+      </div>
+      {% endfor %}
+    {% else %}
+      <p style="color:var(--text-low);">No applications have been submitted.</p>
+    {% endif %}
+  </div>
+</section>
+{% endblock %}

@@ -1,0 +1,46 @@
+{% extends "base.html" %}
+{% block title %}Post a Job — RecruitAI{% endblock %}
+{% block content %}
+<div class="form-shell card glow-card reveal in-view" style="max-width:640px;">
+  <h2>Post a new role</h2>
+  <p style="color:var(--text-low); margin-top:6px; font-size:14px;">Required skills are auto-detected from your description using the same NLP pipeline as resume parsing.</p>
+  <form method="POST" data-loading-text="Analyzing job description...">
+    <button type="button" class="btn btn-ghost btn-sm" aria-controls="job-company-field" aria-expanded="false"
+      {% if not hr.company %}hidden{% endif %}
+      onclick="document.getElementById('job-company-field').hidden=false; this.hidden=true; this.setAttribute('aria-expanded', 'true');">
+      Add / change organisation or company
+    </button>
+    <div id="job-company-field" {% if hr.company %}hidden{% endif %}>
+      <label for="job-company">Organisation / company name</label>
+      <input id="job-company" type="text" name="company" maxlength="120" value="{{ hr.company or '' }}" required
+        list="job-company-options" placeholder="Company responsible for this vacancy">
+      <datalist id="job-company-options">
+        {% for company_name in companies %}<option value="{{ company_name }}">{% endfor %}
+      </datalist>
+    </div>
+    <p style="font-size:12px; color:var(--text-low);">By default, vacancies use your HR account’s company.</p>
+    <label>Job title</label>
+    <input type="text" name="title" placeholder="Machine Learning Engineer" required>
+    <label>Job description</label>
+    <textarea name="description" rows="8" placeholder="Describe responsibilities, required skills (e.g. Python, PyTorch, NLP), and qualifications..." required></textarea>
+    <label>Required qualifications</label>
+    <textarea name="qualifications" rows="3" placeholder="Degrees, certifications, or other relevant requirements"></textarea>
+    <label>Minimum experience required (years)</label>
+    <input type="number" step="0.5" min="0" name="required_experience" placeholder="2" value="0">
+    <label>Available positions</label>
+    <input type="number" min="1" name="available_positions" value="1" required>
+    <label>Application deadline</label>
+    <input type="date" name="application_deadline" min="{{ today }}">
+    <label>Assign line manager (optional)</label>
+    <select name="assigned_manager_id">
+      <option value="">Not assigned</option>
+      {% for manager in managers %}
+      <option value="{{ manager.id }}">{{ manager.username }}</option>
+      {% endfor %}
+    </select>
+    <label>Vacancy status</label>
+    <select name="status"><option value="published">Publish now</option><option value="draft">Save as draft</option></select>
+    <button type="submit" class="btn btn-primary btn-block" style="margin-top:26px;">Post Job & Detect Skills</button>
+  </form>
+</div>
+{% endblock %}

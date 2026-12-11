@@ -1,0 +1,150 @@
+{% extends "base.html" %}
+{% block title %}Oral Communication Test — {{ application.job.title }}{% endblock %}
+{% block content %}
+<section class="container" style="padding-top:36px; max-width:760px;">
+  <div style="text-align:center; margin-bottom:22px;">
+    <p class="eyebrow"><span class="dot"></span> Required candidate assessment</p>
+    <h2>Oral communication test</h2>
+    <p style="color:var(--text-low); margin-top:8px;">
+      Answer all five questions aloud using the microphone. If speech recognition is unavailable, type your answer instead.
+    </p>
+  </div>
+
+  <div class="card" style="margin-bottom:18px;">
+    <strong>How the mark works</strong>
+    <p style="color:var(--text-low); font-size:13px; line-height:1.55; margin-top:7px;">
+      The system converts speech to text and calculates a relevance score out of 50 from your answers.
+      It does not record audio or assess pronunciation, fluency, accent, or other voice qualities.
+      This score is not included in ATS scoring or candidate ranking; HR should review it alongside the application.
+    </p>
+  </div>
+
+  <div class="card glow-card">
+    <p style="font-size:13px; color:var(--text-low); text-align:center;">
+      Question <span id="question-index">1</span> of {{ questions|length }}
+    </p>
+    <h3 id="question-text" style="font-size:19px; line-height:1.5; text-align:center; margin:18px 0;">
+      {{ questions[0] }}
+    </h3>
+    <div class="mic-wrap">
+      <button type="button" id="mic-button" class="mic-btn" aria-label="Start or stop speech recognition">
+        <svg width="30" height="30" viewBox="0 0 24 24" fill="none"><path d="M12 15a3 3 0 003-3V6a3 3 0 10-6 0v6a3 3 0 003 3z" stroke="currentColor" stroke-width="1.6"/><path d="M19 11a7 7 0 01-14 0M12 18v3" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>
+      </button>
+      <p id="mic-status" style="font-size:13px; color:var(--text-low);">Click the microphone to answer aloud.</p>
+    </div>
+    <textarea id="answer-text" rows="5" maxlength="5000" placeholder="Your recognized speech or typed answer will appear here." style="margin-top:14px;"></textarea>
+    <div style="display:flex; justify-content:flex-end; margin-top:14px;">
+      <button type="button" id="next-question" class="btn btn-primary" disabled>Next question</button>
+      <button type="button" id="submit-test" class="btn btn-primary" style="display:none;">Submit oral test</button>
+    </div>
+    <p id="test-error" role="alert" style="color:#ff9b9b; margin-top:12px;"></p>
+  </div>
+</section>
+{% endblock %}
+
+{% block scripts %}
+<script>
+const questions = {{ questions|tojson }};
+const applicationId = {{ application.id }};
+let questionIndex = 0;
+const answers = [];
+const questionText = document.getElementById("question-text");
+const questionIndexLabel = document.getElementById("question-index");
+const answerText = document.getElementById("answer-text");
+const nextButton = document.getElementById("next-question");
+const submitButton = document.getElementById("submit-test");
+const micButton = document.getElementById("mic-button");
+const micStatus = document.getElementById("mic-status");
+const testError = document.getElementById("test-error");
+
+const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+let recognition = null;
+let listening = false;
+if (SpeechRecognition) {
+  recognition = new SpeechRecognition();
+  recognition.continuous = true;
+  recognition.interimResults = true;
+  recognition.lang = "en-US";
+  recognition.onresult = (event) => {
+    let transcript = "";
+    for (let index = 0; index < event.results.length; index++) {
+      transcript += event.results[index][0].transcript + " ";
+    }
+    answerText.value = transcript.trim();
+    nextButton.disabled = !answerText.value.trim();
+    micStatus.textContent = "Speech recognized. Review your answer, then continue.";
+  };
+  recognition.onerror = () => {
+    micStatus.textContent = "Microphone unavailable. Type your answer below.";
+  };
+  recognition.onend = () => {
+    listening = false;
+    micButton.classList.remove("listening");
+  };
+} else {
+  micButton.disabled = true;
+  micStatus.textContent = "Speech recognition is unavailable in this browser. Type your answer below.";
+}
+
+micButton.addEventListener("click", () => {
+  if (!recognition) return;
+  if (listening) {
+    recognition.stop();
+    micStatus.textContent = "Finishing speech recognition...";
+  } else {
+    answerText.value = "";
+    nextButton.disabled = true;
+    recognition.start();
+    listening = true;
+    micButton.classList.add("listening");
+    micStatus.textContent = "Listening. Click the microphone to stop.";
+  }
+});
+
+answerText.addEventListener("input", () => {
+  nextButton.disabled = !answerText.value.trim();
+});
+
+function saveCurrentAnswer() {
+  answers.push({transcript: answerText.value.trim()});
+  questionIndex += 1;
+  answerText.value = "";
+  nextButton.disabled = true;
+  testError.textContent = "";
+  if (questionIndex === questions.length) {
+    nextButton.style.display = "none";
+    submitButton.style.display = "inline-flex";
+    micStatus.textContent = "All questions answered. Submit when ready.";
+    return;
+  }
+  questionIndexLabel.textContent = String(questionIndex + 1);
+  questionText.textContent = questions[questionIndex];
+  micStatus.textContent = recognition
+    ? "Click the microphone to answer aloud."
+    : "Type your answer below.";
+}
+
+nextButton.addEventListener("click", saveCurrentAnswer);
+submitButton.addEventListener("click", async () => {
+  submitButton.disabled = true;
+  testError.textContent = "";
+  try {
+    const response = await fetch(`/oral-test/${applicationId}/submit`, {
+      method: "POST",
+      headers: {"Content-Type": "application/json"},
+      body: JSON.stringify({answers})
+    });
+    const result = await response.json();
+    if (!response.ok || !result.ok) {
+      testError.textContent = result.error || "The oral test could not be submitted.";
+      submitButton.disabled = false;
+      return;
+    }
+    window.location.href = `/results/${applicationId}`;
+  } catch (error) {
+    testError.textContent = "The oral test could not be submitted. Please try again.";
+    submitButton.disabled = false;
+  }
+});
+</script>
+{% endblock %}

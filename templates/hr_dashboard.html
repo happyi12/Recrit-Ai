@@ -1,0 +1,84 @@
+{% extends "base.html" %}
+{% block title %}Dashboard — RecruitAI{% endblock %}
+{% block content %}
+<section class="container" style="padding-top:30px;">
+  <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:16px; margin-bottom:36px;">
+    <div>
+      <h2>{{ hr.company }}'s Dashboard</h2>
+      <p style="color:var(--text-low); margin-top:6px;">Signed in as {{ hr.username }}</p>
+    </div>
+    <a href="{{ url_for('job_new') }}" class="btn btn-primary">+ Post New Job</a>
+  </div>
+
+  <div class="module-grid" style="margin-bottom:28px;">
+    {% for label, value in [
+      ("Total vacancies", dashboard.total_vacancies),
+      ("Active vacancies", dashboard.active_vacancies),
+      ("Applications", dashboard.total_applications),
+      ("Awaiting review", dashboard.awaiting),
+      ("Shortlisted", dashboard.shortlisted),
+      ("Selected", dashboard.selected),
+      ("Rejected", dashboard.rejected),
+      ("New notifications", dashboard.unread_notifications)
+    ] %}
+    <div class="card kpi"><div class="num">{{ value }}</div><div class="cap">{{ label }}</div></div>
+    {% endfor %}
+  </div>
+
+  {% if recent_notifications %}
+  <div class="card" style="margin-bottom:28px;">
+    <h4 style="margin-bottom:14px;">Recent notifications</h4>
+    {% for notification in recent_notifications %}
+    <div style="display:flex; justify-content:space-between; align-items:center; gap:12px; padding:10px 0; border-top:1px solid var(--border);">
+      <div>
+        <strong style="color:var(--text-hi);">{{ notification.title }}</strong>
+        <p style="font-size:13px; margin-top:4px;">{{ notification.message }}</p>
+      </div>
+      {% if not notification.read_at %}
+      <form method="POST" action="{{ url_for('mark_hr_notification_read', notification_id=notification.id) }}">
+        <button type="submit" class="btn btn-ghost btn-sm">Mark read</button>
+      </form>
+      {% endif %}
+    </div>
+    {% endfor %}
+  </div>
+  {% endif %}
+
+  {% if not job_stats %}
+    <div class="card reveal in-view" style="text-align:center; padding:60px 20px;">
+      <h3>No roles posted yet</h3>
+      <p style="color:var(--text-low); margin-top:10px;">Post your first job description to start receiving AI-screened applications.</p>
+      <a href="{{ url_for('job_new') }}" class="btn btn-primary" style="margin-top:22px;">Post a Job</a>
+    </div>
+  {% else %}
+    <div class="module-grid">
+      {% for s in job_stats %}
+      <article class="card module-card card-hover reveal">
+        <a href="{{ url_for('job_detail', job_id=s.job.id) }}" style="display:block; color:inherit; text-decoration:none;">
+          <h4 style="font-size:17px; margin-bottom:10px;">{{ s.job.title }}</h4>
+          <p style="margin-bottom:18px;">{{ s.job.description[:110] }}{% if s.job.description|length > 110 %}…{% endif %}</p>
+          <p style="font-size:12px; margin-bottom:10px;">Vacancy: {{ s.job.status|title }}</p>
+          <div style="display:flex; gap:22px;">
+            <div class="kpi"><div class="num">{{ s.count }}</div><div class="cap">Applicants</div></div>
+            <div class="kpi"><div class="num">{{ s.avg_score if s.avg_score is not none else "N/A" }}</div><div class="cap">Avg. ATS</div></div>
+            <div class="kpi"><div class="num">{{ s.top_score if s.top_score is not none else "N/A" }}</div><div class="cap">Top Score</div></div>
+          </div>
+        </a>
+        <div style="display:flex; justify-content:flex-end; margin-top:14px;">
+          <div style="display:flex; gap:8px; align-items:center;">
+            <form method="POST" action="{{ url_for('job_delete', job_id=s.job.id) }}" onsubmit="return confirm('Permanently delete this vacancy and {{ s.count }} application(s)? This cannot be undone.');">
+              <button type="submit" class="btn btn-ghost btn-sm">Delete vacancy</button>
+            </form>
+            {% if s.job.status == "published" and s.count > 0 %}
+            <form method="POST" action="{{ url_for('job_close', job_id=s.job.id) }}" onsubmit="return confirm('Cancel this vacancy and stop accepting applications? Existing applications will be kept.');">
+              <button type="submit" class="btn btn-ghost btn-sm">Cancel vacancy</button>
+            </form>
+            {% endif %}
+          </div>
+        </div>
+      </article>
+      {% endfor %}
+    </div>
+  {% endif %}
+</section>
+{% endblock %}
