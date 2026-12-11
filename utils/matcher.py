@@ -6,6 +6,8 @@ Loads a Sentence-BERT model once (singleton) and exposes:
   - ats_score(resume, job)                   -> dict with sub-scores
   - skill_gap(resume_skills, jd_skills)      -> dict
 """
+import os
+
 from .skills_data import SKILL_TO_CATEGORY
 
 _MODEL = None
@@ -18,6 +20,13 @@ def get_model():
     first run without cached weights), fall back to TF-IDF similarity so
     the app keeps working instead of crashing."""
     global _MODEL, _MODEL_LOAD_FAILED
+    if os.environ.get("SENTENCE_TRANSFORMER_ENABLED", "true").strip().lower() in {
+        "0", "false", "no", "off"
+    }:
+        if not _MODEL_LOAD_FAILED:
+            print("[matcher] Sentence-BERT disabled by configuration; using TF-IDF similarity.")
+        _MODEL_LOAD_FAILED = True
+        return None
     if _MODEL is None and not _MODEL_LOAD_FAILED:
         try:
             from sentence_transformers import SentenceTransformer

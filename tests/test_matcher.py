@@ -1,10 +1,21 @@
+import os
 import unittest
 from unittest.mock import patch
 
-from utils.matcher import compute_ats_score, rank_candidates, skill_gap
+from utils.matcher import compute_ats_score, get_model, rank_candidates, skill_gap
 
 
 class MatcherTests(unittest.TestCase):
+    def test_sentence_transformer_can_be_disabled_by_configuration(self):
+        with patch.dict(os.environ, {"SENTENCE_TRANSFORMER_ENABLED": "false"}):
+            with patch("utils.matcher._MODEL", None):
+                with patch("utils.matcher._MODEL_LOAD_FAILED", False):
+                    with patch(
+                        "builtins.__import__",
+                        side_effect=AssertionError("unexpected model import"),
+                    ):
+                        self.assertIsNone(get_model())
+
     def test_scoring_uses_only_job_related_features(self):
         with patch("utils.matcher.semantic_similarity", return_value=0.8) as similarity:
             result = compute_ats_score(
