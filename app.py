@@ -35,6 +35,9 @@ from utils.scheduler import (generate_ics, send_interview_email, send_password_r
 from utils.fairness import calculate_fairness_audit
 
 BASE_DIR = PROJECT_DIR
+PUBLIC_SITE_URL = (
+    os.environ.get("PUBLIC_SITE_URL") or "https://ai-smart-recruitment-8lda.onrender.com"
+).rstrip("/")
 # DATA_DIR lets you point uploads/reports/the SQLite DB at a persistent
 # disk (e.g. Render Disks, mounted at /var/data) so they survive
 # redeploys. Defaults to the project folder for local development.
@@ -72,7 +75,10 @@ os.makedirs(REPORT_DIR, exist_ok=True)
 
 @app.context_processor
 def inject_today():
-    return {"today": datetime.utcnow().date().isoformat()}
+    return {
+        "today": datetime.utcnow().date().isoformat(),
+        "site_url": PUBLIC_SITE_URL,
+    }
 os.makedirs(os.path.join(DATA_DIR, "instance"), exist_ok=True)
 
 
@@ -356,6 +362,30 @@ def record_audit(hr, action, entity_type, entity_id, metadata=None, admin=None):
 @app.route("/")
 def index():
     return redirect(url_for("about"))
+
+
+@app.route("/robots.txt")
+def robots_txt():
+    return app.response_class(
+        response=(
+            "User-agent: *\n"
+            "Allow: /\n"
+            f"Sitemap: {PUBLIC_SITE_URL}/sitemap.xml\n"
+        ),
+        mimetype="text/plain",
+    )
+
+
+@app.route("/sitemap.xml")
+def sitemap_xml():
+    pages = [
+        f"{PUBLIC_SITE_URL}{url_for('about')}",
+        f"{PUBLIC_SITE_URL}{url_for('jobs_list')}",
+    ]
+    return app.response_class(
+        response=render_template("sitemap.xml", pages=pages),
+        mimetype="application/xml",
+    )
 
 
 @app.route("/about")
