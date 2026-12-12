@@ -78,7 +78,7 @@ def inject_today():
     return {
         "today": datetime.utcnow().date().isoformat(),
         "site_url": PUBLIC_SITE_URL,
-        }
+    }
 os.makedirs(os.path.join(DATA_DIR, "instance"), exist_ok=True)
 
 
