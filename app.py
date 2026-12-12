@@ -75,7 +75,7 @@ os.makedirs(REPORT_DIR, exist_ok=True)
 
 @app.context_processor
 def inject_today():
-        return {
+    return {
         "today": datetime.utcnow().date().isoformat(),
         "site_url": PUBLIC_SITE_URL,
         }
